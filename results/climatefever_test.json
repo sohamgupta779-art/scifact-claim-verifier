@@ -1,0 +1,5 @@
+{
+  "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli": 0.45872457238138103,
+  "models/verifier": 0.5612071851750703,
+  "models/verifier_noisy": 0.488711767693498
+}

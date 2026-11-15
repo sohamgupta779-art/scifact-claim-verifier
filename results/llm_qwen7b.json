@@ -1,0 +1,10 @@
+{
+  "zeroshot": {
+    "macroF1": 0.7762138994119284,
+    "json_valid": 1.0
+  },
+  "fewshot": {
+    "macroF1": 0.7504642338913121,
+    "json_valid": 1.0
+  }
+}

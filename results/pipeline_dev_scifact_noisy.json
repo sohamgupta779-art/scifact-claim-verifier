@@ -1,0 +1,22 @@
+{
+  "abstract_label_only": {
+    "P": 0.827,
+    "R": 0.593,
+    "F1": 0.691
+  },
+  "abstract_rationalized": {
+    "P": 0.787,
+    "R": 0.565,
+    "F1": 0.657
+  },
+  "sentence_selection": {
+    "P": 0.684,
+    "R": 0.514,
+    "F1": 0.587
+  },
+  "sentence_selection+label": {
+    "P": 0.673,
+    "R": 0.505,
+    "F1": 0.577
+  }
+}

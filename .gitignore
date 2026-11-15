@@ -1,0 +1,6 @@
+models/
+data/
+processed/*.pt
+*.tar.gz
+.ipynb_checkpoints/
+__pycache__/

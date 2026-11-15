@@ -1,0 +1,24 @@
+{
+  "TOPK_DOCS": 2,
+  "SEL_T": 0.45,
+  "abstract_label_only": {
+    "P": 0.715,
+    "R": 0.612,
+    "F1": 0.66
+  },
+  "abstract_rationalized": {
+    "P": 0.67,
+    "R": 0.574,
+    "F1": 0.619
+  },
+  "sentence_selection": {
+    "P": 0.624,
+    "R": 0.53,
+    "F1": 0.573
+  },
+  "sentence_selection+label": {
+    "P": 0.601,
+    "R": 0.511,
+    "F1": 0.552
+  }
+}
