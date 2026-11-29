@@ -12,7 +12,7 @@ Built and evaluated on **SciFact**, with out-of-domain tests on **HealthVer** an
 - 🤗 **Models:** [huggingface.co/soh7/scifact-claim-verifier-models](https://huggingface.co/soh7/scifact-claim-verifier-models)
 - 🎬 **Demo video** (full GPU pipeline, with LLM explanations):
 
-PASTE_VIDEO_LINK_HERE
+[PASTE_VIDEO_LINK_HERE](https://github.com/user-attachments/assets/4a217f5e-805e-44e5-93a6-6540d827c220)
 
 ---
 
