@@ -6,13 +6,29 @@ Built and evaluated on **SciFact**, with out-of-domain tests on **HealthVer** an
 
 **Main result:** **0.691 abstract-level label F1** on SciFact dev (end-to-end, verified with the official SciFact evaluator).
 
+> ⚠️ **Evaluation note:** SciFact's test labels are hidden, so **all reported scores are on the SciFact dev set**, used as a held-out test set. All tuning (fusion weight, selector threshold, number of abstracts) was done on a validation split carved from SciFact *train*, never on dev.
+
 ## Demo
 
-- 🚀 **Live demo:** [huggingface.co/spaces/soh7/scifact-claim-verifier](https://huggingface.co/spaces/soh7/scifact-claim-verifier)
+- 🔎 **Interactive results explorer** (all 300 dev claims with the pipeline's real predictions, evidence and errors): [huggingface.co/spaces/soh7/scifact-claim-verifier](https://huggingface.co/spaces/soh7/scifact-claim-verifier)
 - 🤗 **Models:** [huggingface.co/soh7/scifact-claim-verifier-models](https://huggingface.co/soh7/scifact-claim-verifier-models)
 - 🎬 **Demo video** (full GPU pipeline, with LLM explanations):
 
-[PASTE_VIDEO_LINK_HERE](https://github.com/user-attachments/assets/4a217f5e-805e-44e5-93a6-6540d827c220)
+https://github.com/user-attachments/assets/4a217f5e-805e-44e5-93a6-6540d827c220
+
+## Example
+
+Claim (from SciFact dev):
+
+> **Articles published in open access format are less likely to be cited than traditional journals.**
+
+| | |
+|---|---|
+| Retrieved abstract | **Open Access Increases Citation Rate** |
+| Evidence sentences selected | *"It provides robust evidence that open-access articles (OA articles) are more immediately recognized and cited than non-OA articles."* <br> *"We have long argued that papers freely available in a journal will be more often read and cited than those behind a subscription barrier."* |
+| Verdict | **CONTRADICT** (gold label: CONTRADICT ✓) |
+
+For the opposite claim (*"…more likely to be cited…"*) the pipeline predicts **SUPPORT** (also correct). The demo video shows both, with LLM explanations; the [results explorer](https://huggingface.co/spaces/soh7/scifact-claim-verifier) shows every dev claim.
 
 ---
 
@@ -97,14 +113,82 @@ All numbers are on the **SciFact dev set** (used as test; SciFact test labels ar
 - Two claims appear in both SciFact's official train and dev splits (dataset artifact; dev kept unchanged for comparability).
 - bge-large may have seen SciFact *train* claims during its own pre-training.
 - Out-of-domain performance drops sharply; all verifiers over-predict NOT ENOUGH INFO on HealthVer/Climate-FEVER.
+- **Numerical reasoning is weak.** Example from the demo: for *"1/2000 in UK have abnormal PrP positivity"*, the evidence reports 493 per million (≈ 1 in 2,028, i.e. consistent with the claim), but the system predicted CONTRADICT and the LLM explanation repeated the arithmetic error.
+- The live demo only searches the 5,183 SciFact abstracts; claims outside that collection correctly return NOT ENOUGH INFO.
+
+---
+
+## Quick start
+
+Tested on Windows, Python 3.12, one NVIDIA RTX A5000 (24 GB). The pipeline needs a CUDA GPU with ≥ 8 GB; the trained models (~6 GB) download automatically from the Hugging Face Hub.
+
+```bash
+git clone https://github.com/sohamgupta779-art/scifact-claim-verifier
+cd scifact-claim-verifier
+pip install torch --index-url https://download.pytorch.org/whl/cu126
+pip install -r requirements.txt
+
+# verify one claim
+python scripts/verify_claim.py "Chenodeosycholic acid treatment increases whole-body energy expenditure."
+
+# reproduce the main result (SciFact dev, ~5 min on an A5000) -> results/metrics_dev_verifier_noisy_k2.json
+python scripts/evaluate.py
+
+# gold-trained verifier instead
+python scripts/evaluate.py --verifier verifier
+
+# quick check on 20 claims
+python scripts/evaluate.py --limit 20
+```
+
+SciFact is downloaded automatically into `data/` on first run.
+
+### Tests
+
+```bash
+pytest                                   # fast unit tests: labels, splits, metrics, retrieval (CPU, no downloads)
+RUN_SLOW=1 pytest tests/test_pipeline_slow.py   # end-to-end on 3 dev claims (GPU + model download)
+```
+
+### Training (optional)
+
+Training is in the notebook. Approximate times on one RTX A5000: reranker fine-tune ~15 min, evidence selector ~15 min, DeBERTa verifier ~20–30 min, QLoRA Qwen2.5-7B ~30–50 min. DeBERTa-v3 must be trained in fp32 (fp16/bf16 gave NaN losses with transformers 5.x).
 
 ---
 
 ## Repository
 
-- `xy.ipynb` — full experiment notebook (Phases 1–12)
-- `results/` — all metrics and prediction files (JSON / JSONL)
-- Live demo code: [`app.py` on the Hugging Face Space](https://huggingface.co/spaces/soh7/scifact-claim-verifier/tree/main)
+```
+src/scifact_verifier/
+  data.py        load SciFact, train/val split, claim–abstract pairs, labels
+  retrieval.py   BM25 + bge-large hybrid retrieval
+  models.py      reranker, evidence selector, verifier wrappers
+  pipeline.py    end-to-end ClaimVerifier (loads models from the HF Hub)
+  metrics.py     SciFact metrics (match the official evaluator) + retrieval metrics
+scripts/
+  evaluate.py      reproduce the dev results, save predictions + metrics
+  verify_claim.py  verify one claim from the command line
+tests/             unit tests + optional end-to-end smoke test
+notebooks/
+  scifact_experiments.ipynb   all experiments (sections below)
+results/           all metrics and prediction files (JSON / JSONL)
+```
+
+The notebook is organised by phase:
+
+| Phase | Content |
+|---|---|
+| 1 | Data loading, train/val split, leakage check |
+| 2 | TF-IDF baseline |
+| 3–5 | BM25, dense, hybrid retrieval |
+| 6 | Reranker (pretrained vs fine-tuned) |
+| 7 | Evidence sentence selector |
+| 8 / 8b | DeBERTa verifier (gold-trained / noisy-trained) |
+| 9 / 9b | End-to-end pipeline + official SciFact evaluation |
+| 10–11 | Qwen2.5-7B zero/few-shot and QLoRA |
+| 12 / 12b | HealthVer and Climate-FEVER generalization |
+
+- Results explorer: a static page on the [Hugging Face Space](https://huggingface.co/spaces/soh7/scifact-claim-verifier) (free accounts can no longer run Python Spaces, so it shows precomputed predictions)
 - Trained models (reranker, selector, verifiers, QLoRA adapter): [Hugging Face Hub](https://huggingface.co/soh7/scifact-claim-verifier-models)
 
 ## Tech stack
